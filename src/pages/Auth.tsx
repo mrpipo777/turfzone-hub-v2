@@ -14,15 +14,17 @@ const displayNameSchema = z.string().trim().min(2, { message: 'Name must be at l
 
 const Auth = () => {
   const navigate = useNavigate();
-  const { user, signIn, signUp, loading } = useAuth();
+  const { user, signIn, signUp, resetPassword, loading } = useAuth();
   const { toast } = useToast();
   
   const [isLogin, setIsLogin] = useState(true);
+  const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [resetEmailSent, setResetEmailSent] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string; displayName?: string }>({});
 
   useEffect(() => {
@@ -31,7 +33,7 @@ const Auth = () => {
     }
   }, [user, loading, navigate]);
 
-  const validateForm = () => {
+  const validateForm = (forgotPasswordOnly = false) => {
     const newErrors: { email?: string; password?: string; displayName?: string } = {};
     
     const emailResult = emailSchema.safeParse(email);
@@ -39,20 +41,50 @@ const Auth = () => {
       newErrors.email = emailResult.error.errors[0].message;
     }
     
-    const passwordResult = passwordSchema.safeParse(password);
-    if (!passwordResult.success) {
-      newErrors.password = passwordResult.error.errors[0].message;
-    }
-    
-    if (!isLogin) {
-      const nameResult = displayNameSchema.safeParse(displayName);
-      if (!nameResult.success) {
-        newErrors.displayName = nameResult.error.errors[0].message;
+    if (!forgotPasswordOnly) {
+      const passwordResult = passwordSchema.safeParse(password);
+      if (!passwordResult.success) {
+        newErrors.password = passwordResult.error.errors[0].message;
+      }
+      
+      if (!isLogin) {
+        const nameResult = displayNameSchema.safeParse(displayName);
+        if (!nameResult.success) {
+          newErrors.displayName = nameResult.error.errors[0].message;
+        }
       }
     }
     
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
+  };
+
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!validateForm(true)) return;
+    
+    setSubmitting(true);
+    
+    try {
+      const { error } = await resetPassword(email);
+      
+      if (error) {
+        toast({
+          title: 'Reset Failed',
+          description: error.message,
+          variant: 'destructive'
+        });
+      } else {
+        setResetEmailSent(true);
+        toast({
+          title: 'Reset Email Sent',
+          description: 'Check your email for a link to reset your password.'
+        });
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -119,6 +151,107 @@ const Auth = () => {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  // Forgot password - email sent success state
+  if (isForgotPassword && resetEmailSent) {
+    return (
+      <div className="min-h-screen bg-secondary/30 flex items-center justify-center p-4">
+        <div className="w-full max-w-md text-center">
+          <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+            <Mail className="w-8 h-8 text-primary" />
+          </div>
+          <h1 className="text-2xl font-bold mb-2">Check Your Email</h1>
+          <p className="text-muted-foreground mb-6">
+            We've sent a password reset link to <span className="font-medium text-foreground">{email}</span>
+          </p>
+          <Button 
+            onClick={() => {
+              setIsForgotPassword(false);
+              setResetEmailSent(false);
+              setEmail('');
+            }} 
+            variant="outline" 
+            className="w-full"
+          >
+            Back to Sign In
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  // Forgot password form
+  if (isForgotPassword) {
+    return (
+      <div className="min-h-screen bg-secondary/30 flex items-center justify-center p-4">
+        <div className="w-full max-w-md">
+          <div className="text-center mb-8">
+            <div className="w-16 h-16 bg-gradient-turf rounded-2xl flex items-center justify-center shadow-glow mx-auto mb-4">
+              <span className="text-primary-foreground font-bold text-2xl">TZ</span>
+            </div>
+            <h1 className="text-2xl font-bold">Forgot Password?</h1>
+            <p className="text-muted-foreground mt-2">
+              Enter your email and we'll send you a reset link
+            </p>
+          </div>
+
+          <div className="bg-card rounded-2xl shadow-turf p-6 md:p-8">
+            <form onSubmit={handleForgotPassword} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium mb-2">Email</label>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                  <Input
+                    type="email"
+                    placeholder="you@example.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className={cn(
+                      "pl-10",
+                      errors.email && "border-destructive"
+                    )}
+                  />
+                </div>
+                {errors.email && (
+                  <p className="text-destructive text-sm mt-1">{errors.email}</p>
+                )}
+              </div>
+
+              <Button
+                type="submit"
+                className="w-full"
+                size="lg"
+                disabled={submitting}
+              >
+                {submitting ? (
+                  <span className="flex items-center gap-2">
+                    <div className="w-5 h-5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
+                    Sending...
+                  </span>
+                ) : (
+                  <span className="flex items-center gap-2">
+                    Send Reset Link
+                    <ArrowRight className="w-4 h-4" />
+                  </span>
+                )}
+              </Button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setIsForgotPassword(false);
+                  setErrors({});
+                }}
+                className="w-full text-sm text-muted-foreground hover:text-foreground transition-colors"
+              >
+                Back to Sign In
+              </button>
+            </form>
+          </div>
+        </div>
       </div>
     );
   }
@@ -241,6 +374,18 @@ const Auth = () => {
               </div>
               {errors.password && (
                 <p className="text-destructive text-sm mt-1">{errors.password}</p>
+              )}
+              {isLogin && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsForgotPassword(true);
+                    setErrors({});
+                  }}
+                  className="text-sm text-primary hover:underline"
+                >
+                  Forgot password?
+                </button>
               )}
             </div>
 
