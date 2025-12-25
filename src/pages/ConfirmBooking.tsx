@@ -1,15 +1,18 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { format } from 'date-fns';
-import { ArrowLeft, MapPin, CreditCard, Banknote, Check, Calendar, Clock } from 'lucide-react';
+import { ArrowLeft, MapPin, CreditCard, Banknote, Check, Calendar, Clock, LogIn } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useBooking } from '@/context/BookingContext';
+import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
 
 const ConfirmBooking = () => {
   const navigate = useNavigate();
   const { booking, setPaymentMethod, clearBooking, getTotalPrice } = useBooking();
+  const { user } = useAuth();
   const { toast } = useToast();
   const [selectedPayment, setSelectedPayment] = useState<'online' | 'onsite' | null>(booking.paymentMethod);
   const [loading, setLoading] = useState(false);
@@ -25,17 +28,48 @@ const ConfirmBooking = () => {
     setPaymentMethod(selectedPayment);
     setLoading(true);
 
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    try {
+      // Get the first and last slot times
+      const sortedSlots = [...booking.slots].sort((a, b) => a.time.localeCompare(b.time));
+      const startTime = sortedSlots[0].time.split(' - ')[0];
+      const endTime = sortedSlots[sortedSlots.length - 1].time.split(' - ')[1];
 
-    toast({
-      title: "Booking Confirmed! 🎉",
-      description: `Your booking at ${booking.venue?.name} has been confirmed.`,
-    });
+      // Save booking to database if user is logged in
+      if (user && booking.venue && booking.date) {
+        const { error } = await supabase.from('bookings').insert({
+          user_id: user.id,
+          venue_id: booking.venue.id,
+          venue_name: booking.venue.name,
+          sport: booking.sport || 'Football',
+          date: format(booking.date, 'yyyy-MM-dd'),
+          start_time: startTime,
+          end_time: endTime,
+          total_price: getTotalPrice(),
+          payment_method: selectedPayment,
+          status: 'confirmed'
+        });
 
-    clearBooking();
-    navigate('/');
-    setLoading(false);
+        if (error) {
+          console.error('Error saving booking:', error);
+        }
+      }
+
+      toast({
+        title: "Booking Confirmed! 🎉",
+        description: `Your booking at ${booking.venue?.name} has been confirmed.`,
+      });
+
+      clearBooking();
+      navigate(user ? '/account' : '/');
+    } catch (error) {
+      toast({
+        title: "Booking Error",
+        description: "There was an issue confirming your booking. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
   const totalPrice = getTotalPrice();
@@ -168,6 +202,21 @@ const ConfirmBooking = () => {
                   </button>
                 </div>
               </div>
+
+              {/* Sign in prompt for guests */}
+              {!user && (
+                <div className="bg-accent/50 rounded-xl p-4 mb-6 border border-primary/20">
+                  <div className="flex items-start gap-3">
+                    <LogIn className="w-5 h-5 text-primary mt-0.5" />
+                    <div>
+                      <p className="font-medium text-sm">Save your booking history</p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        <Link to="/auth" className="text-primary hover:underline">Sign in</Link> or <Link to="/auth" className="text-primary hover:underline">create an account</Link> to track all your bookings.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* Price Summary */}
               <div className="bg-secondary/50 rounded-xl p-4 mb-6">

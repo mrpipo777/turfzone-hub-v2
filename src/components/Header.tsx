@@ -1,13 +1,15 @@
 import { Link, useLocation } from 'react-router-dom';
-import { ShoppingCart, Menu, X, MapPin, ShoppingBag } from 'lucide-react';
+import { ShoppingCart, Menu, X, MapPin, ShoppingBag, User, LogIn } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useCart } from '@/context/CartContext';
+import { useAuth } from '@/context/AuthContext';
 import { cn } from '@/lib/utils';
 
 const Header = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { getItemCount, openCart } = useCart();
+  const { user, loading } = useAuth();
   const location = useLocation();
   const itemCount = getItemCount();
 
@@ -68,6 +70,28 @@ const Header = () => {
               )}
             </Button>
 
+            {/* Auth button */}
+            {!loading && (
+              <Link to={user ? '/account' : '/auth'}>
+                <Button variant={user ? 'ghost' : 'default'} size="sm" className="hidden md:flex">
+                  {user ? (
+                    <>
+                      <User className="w-4 h-4 mr-2" />
+                      Account
+                    </>
+                  ) : (
+                    <>
+                      <LogIn className="w-4 h-4 mr-2" />
+                      Sign In
+                    </>
+                  )}
+                </Button>
+                <Button variant="ghost" size="icon" className="md:hidden">
+                  {user ? <User className="w-5 h-5" /> : <LogIn className="w-5 h-5" />}
+                </Button>
+              </Link>
+            )}
+
             {/* Mobile menu button */}
             <Button
               variant="ghost"
@@ -105,6 +129,14 @@ const Header = () => {
               >
                 <ShoppingBag className="w-5 h-5" />
                 FootStore
+              </Link>
+              <Link
+                to={user ? '/account' : '/auth'}
+                onClick={() => setMobileMenuOpen(false)}
+                className="px-4 py-3 rounded-lg font-medium transition-colors flex items-center gap-3 text-muted-foreground"
+              >
+                {user ? <User className="w-5 h-5" /> : <LogIn className="w-5 h-5" />}
+                {user ? 'My Account' : 'Sign In'}
               </Link>
             </div>
           </nav>
