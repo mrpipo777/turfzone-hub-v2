@@ -56,7 +56,7 @@ const VenueCard = ({ venue, isSelected, onClick }: VenueCardProps) => {
         {/* Price */}
         <div className="flex items-center justify-between border-t border-border pt-3">
           <span className="text-muted-foreground text-sm">Per hour</span>
-          <span className="font-bold text-xl text-primary">${venue.pricePerHour}</span>
+          <span className="font-bold text-xl text-primary">{venue.pricePerHour} MAD</span>
         </div>
       </div>
     </div>

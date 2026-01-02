@@ -59,10 +59,10 @@ const ProductCard = ({ product }: ProductCardProps) => {
 
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="font-bold text-lg">${product.price}</span>
+            <span className="font-bold text-lg">{product.price} MAD</span>
             {hasDiscount && (
               <span className="text-sm text-muted-foreground line-through">
-                ${product.originalPrice}
+                {product.originalPrice} MAD
               </span>
             )}
           </div>

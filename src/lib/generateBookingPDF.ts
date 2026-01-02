@@ -103,7 +103,7 @@ export function generateBookingPDF(booking: BookingPDFData): void {
   yPos += 12;
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(14);
-  doc.text(`Total Amount: $${booking.totalPrice}`, 20, yPos);
+  doc.text(`Total Amount: ${booking.totalPrice} MAD`, 20, yPos);
 
   // Footer
   doc.setFillColor(243, 244, 246);
