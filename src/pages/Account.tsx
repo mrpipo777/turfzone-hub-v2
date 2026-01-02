@@ -239,7 +239,7 @@ const Account = () => {
                       </div>
                       <div className="flex items-center gap-4">
                         <div className="text-right">
-                          <p className="font-bold text-lg text-primary">${booking.total_price}</p>
+                          <p className="font-bold text-lg text-primary">{booking.total_price} MAD</p>
                           <p className="text-xs text-muted-foreground capitalize">
                             {booking.payment_method === 'online' ? 'Paid Online' : 'Pay at Venue'}
                           </p>

@@ -83,7 +83,7 @@ ${booking.slots.map((slot, i) => `0 -18 Td\n(  - ${slot}) Tj`).join('\n')}
 (Payment Method: ${booking.paymentMethod === 'online' ? 'Online Payment' : 'Pay On-Site'}) Tj
 /F2 12 Tf
 0 -20 Td
-(Total Amount: $${booking.totalPrice}) Tj
+(Total Amount: ${booking.totalPrice} MAD) Tj
 /F1 10 Tf
 0 -60 Td
 (Thank you for your booking!) Tj
@@ -165,7 +165,7 @@ const handler = async (req: Request): Promise<Response> => {
               <p style="margin: 5px 0;"><strong>Sport:</strong> ${booking.sport}</p>
               <p style="margin: 5px 0;"><strong>Date:</strong> ${booking.date}</p>
               <p style="margin: 5px 0;"><strong>Time:</strong> ${booking.startTime} - ${booking.endTime}</p>
-              <p style="margin: 5px 0;"><strong>Total:</strong> $${booking.totalPrice}</p>
+              <p style="margin: 5px 0;"><strong>Total:</strong> ${booking.totalPrice} MAD</p>
             </div>
             
             <p style="font-size: 14px; color: #666;">Please find your booking confirmation PDF attached to this email.</p>

@@ -163,7 +163,7 @@ const SlotsGrid = () => {
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Price per hour</span>
-                  <span className="font-medium">${booking.venue.pricePerHour}</span>
+                  <span className="font-medium">{booking.venue.pricePerHour} MAD</span>
                 </div>
               </div>
 
@@ -188,7 +188,7 @@ const SlotsGrid = () => {
               <div className="flex justify-between items-center mb-6">
                 <span className="text-muted-foreground">Total</span>
                 <span className="text-2xl font-bold text-primary">
-                  ${booking.slots.length * booking.venue.pricePerHour}
+                  {booking.slots.length * booking.venue.pricePerHour} MAD
                 </span>
               </div>
 

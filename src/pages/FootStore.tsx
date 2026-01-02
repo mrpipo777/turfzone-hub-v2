@@ -144,8 +144,8 @@ const FootStore = () => {
                     className="mb-3"
                   />
                   <div className="flex items-center justify-between text-sm text-muted-foreground">
-                    <span>${priceRange[0]}</span>
-                    <span>${priceRange[1]}</span>
+                    <span>{priceRange[0]} MAD</span>
+                    <span>{priceRange[1]} MAD</span>
                   </div>
                 </div>
 

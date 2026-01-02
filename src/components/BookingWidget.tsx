@@ -139,7 +139,7 @@ const BookingWidget = () => {
                   <div className="min-w-0">
                     <h4 className="font-medium text-sm truncate">{venue.name}</h4>
                     <p className="text-xs text-muted-foreground truncate">{venue.location}</p>
-                    <p className="text-xs font-medium text-primary mt-1">${venue.pricePerHour}/hr</p>
+                    <p className="text-xs font-medium text-primary mt-1">{venue.pricePerHour} MAD/hr</p>
                   </div>
                 </button>
               ))

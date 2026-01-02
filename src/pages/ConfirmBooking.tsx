@@ -250,21 +250,20 @@ const ConfirmBooking = () => {
                 </div>
               )}
 
-              {/* Price Summary */}
               <div className="bg-secondary/50 rounded-xl p-4 mb-6">
                 <div className="flex justify-between text-sm mb-2">
                   <span className="text-muted-foreground">
-                    {booking.slots.length} hour(s) × ${booking.venue.pricePerHour}
+                    {booking.slots.length} hour(s) × {booking.venue.pricePerHour} MAD
                   </span>
-                  <span>${totalPrice}</span>
+                  <span>{totalPrice} MAD</span>
                 </div>
                 <div className="flex justify-between text-sm mb-2">
                   <span className="text-muted-foreground">Service fee</span>
-                  <span>$0</span>
+                  <span>0 MAD</span>
                 </div>
                 <div className="flex justify-between font-bold text-lg pt-2 border-t border-border mt-2">
                   <span>Total</span>
-                  <span className="text-primary">${totalPrice}</span>
+                  <span className="text-primary">{totalPrice} MAD</span>
                 </div>
               </div>
 

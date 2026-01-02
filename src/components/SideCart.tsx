@@ -74,7 +74,7 @@ const SideCart = () => {
                     <p className="text-xs text-muted-foreground">Size: {item.size}</p>
                   )}
                   <div className="flex items-center justify-between mt-2">
-                    <span className="font-semibold text-primary">${item.product.price}</span>
+                    <span className="font-semibold text-primary">{item.product.price} MAD</span>
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => updateQuantity(item.product.id, item.quantity - 1)}
@@ -108,7 +108,7 @@ const SideCart = () => {
           <div className="p-4 border-t border-border space-y-4">
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Subtotal</span>
-              <span className="font-bold text-xl">${getTotal().toFixed(2)}</span>
+              <span className="font-bold text-xl">{getTotal().toFixed(2)} MAD</span>
             </div>
             <Button className="w-full" size="lg" onClick={handleCheckout}>
               Checkout
