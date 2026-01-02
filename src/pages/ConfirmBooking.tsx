@@ -34,9 +34,11 @@ const ConfirmBooking = () => {
       const startTime = sortedSlots[0].time.split(' - ')[0];
       const endTime = sortedSlots[sortedSlots.length - 1].time.split(' - ')[1];
 
+      let bookingId: string | undefined;
+
       // Save booking to database if user is logged in
       if (user && booking.venue && booking.date) {
-        const { error } = await supabase.from('bookings').insert({
+        const { data, error } = await supabase.from('bookings').insert({
           user_id: user.id,
           venue_id: booking.venue.id,
           venue_name: booking.venue.name,
@@ -47,16 +49,46 @@ const ConfirmBooking = () => {
           total_price: getTotalPrice(),
           payment_method: selectedPayment,
           status: 'confirmed'
-        });
+        }).select('id').single();
 
         if (error) {
           console.error('Error saving booking:', error);
+        } else {
+          bookingId = data?.id;
+        }
+
+        // Send confirmation email with PDF
+        try {
+          const { error: emailError } = await supabase.functions.invoke('send-booking-confirmation', {
+            body: {
+              userEmail: user.email,
+              userName: user.user_metadata?.display_name || '',
+              venueName: booking.venue.name,
+              venueLocation: booking.venue.location,
+              sport: booking.sport || 'Football',
+              date: format(booking.date, 'EEEE, MMM d, yyyy'),
+              startTime,
+              endTime,
+              slots: booking.slots.map(s => s.time),
+              totalPrice: getTotalPrice(),
+              paymentMethod: selectedPayment,
+              bookingId
+            }
+          });
+
+          if (emailError) {
+            console.error('Error sending confirmation email:', emailError);
+          }
+        } catch (emailErr) {
+          console.error('Failed to send confirmation email:', emailErr);
         }
       }
 
       toast({
         title: "Booking Confirmed! 🎉",
-        description: `Your booking at ${booking.venue?.name} has been confirmed.`,
+        description: user 
+          ? `Your booking at ${booking.venue?.name} has been confirmed. Check your email for the PDF confirmation.`
+          : `Your booking at ${booking.venue?.name} has been confirmed.`,
       });
 
       clearBooking();
