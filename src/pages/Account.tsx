@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { format } from 'date-fns';
-import { User, Calendar, Clock, MapPin, LogOut, Edit, Check, X } from 'lucide-react';
+import { User, Calendar, Clock, MapPin, LogOut, Edit, Check, X, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { generateBookingPDF } from '@/lib/generateBookingPDF';
 
 interface Booking {
   id: string;
@@ -236,11 +237,34 @@ const Account = () => {
                           </span>
                         </div>
                       </div>
-                      <div className="text-right">
-                        <p className="font-bold text-lg text-primary">${booking.total_price}</p>
-                        <p className="text-xs text-muted-foreground capitalize">
-                          {booking.payment_method === 'online' ? 'Paid Online' : 'Pay at Venue'}
-                        </p>
+                      <div className="flex items-center gap-4">
+                        <div className="text-right">
+                          <p className="font-bold text-lg text-primary">${booking.total_price}</p>
+                          <p className="text-xs text-muted-foreground capitalize">
+                            {booking.payment_method === 'online' ? 'Paid Online' : 'Pay at Venue'}
+                          </p>
+                        </div>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => generateBookingPDF({
+                            id: booking.id,
+                            venueName: booking.venue_name,
+                            sport: booking.sport,
+                            date: format(new Date(booking.date), 'EEEE, MMM d, yyyy'),
+                            startTime: booking.start_time,
+                            endTime: booking.end_time,
+                            totalPrice: booking.total_price,
+                            paymentMethod: booking.payment_method,
+                            status: booking.status,
+                            userName: profile?.display_name || undefined,
+                            userEmail: user?.email || undefined
+                          })}
+                          className="flex items-center gap-1.5"
+                        >
+                          <Download className="w-4 h-4" />
+                          <span className="hidden sm:inline">PDF</span>
+                        </Button>
                       </div>
                     </div>
                   </div>
