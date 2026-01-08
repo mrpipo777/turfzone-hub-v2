@@ -18,6 +18,7 @@ import Auth from "./pages/Auth";
 import Account from "./pages/Account";
 import ResetPassword from "./pages/ResetPassword";
 import NotFound from "./pages/NotFound";
+import Checkout from "./pages/Checkout";
 
 const queryClient = new QueryClient();
 
@@ -39,6 +40,7 @@ const App = () => (
                     <Route path="/confirm" element={<ConfirmBooking />} />
                     <Route path="/shop" element={<FootStore />} />
                     <Route path="/shop/:id" element={<ProductDetail />} />
+                    <Route path="/checkout" element={<Checkout />} />
                     <Route path="/auth" element={<Auth />} />
                     <Route path="/account" element={<Account />} />
                     <Route path="/reset-password" element={<ResetPassword />} />
