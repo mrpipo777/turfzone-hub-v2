@@ -37,6 +37,7 @@ const ConfirmBooking = () => {
       let bookingId: string | undefined;
 
       // Save booking to database if user is logged in
+      // Status is 'pending' - admin will approve/deny via Django Admin
       if (user && booking.venue && booking.date) {
         const { data, error } = await supabase.from('bookings').insert({
           user_id: user.id,
@@ -48,7 +49,7 @@ const ConfirmBooking = () => {
           end_time: endTime,
           total_price: getTotalPrice(),
           payment_method: selectedPayment,
-          status: 'confirmed'
+          status: 'pending' // Pending admin approval
         }).select('id').single();
 
         if (error) {
@@ -85,10 +86,10 @@ const ConfirmBooking = () => {
       }
 
       toast({
-        title: "Booking Confirmed! 🎉",
+        title: "Booking Submitted! 🎉",
         description: user 
-          ? `Your booking at ${booking.venue?.name} has been confirmed. Check your email for the PDF confirmation.`
-          : `Your booking at ${booking.venue?.name} has been confirmed.`,
+          ? `Your booking at ${booking.venue?.name} is pending approval. You'll receive a confirmation email once approved.`
+          : `Your booking at ${booking.venue?.name} is pending approval.`,
       });
 
       clearBooking();

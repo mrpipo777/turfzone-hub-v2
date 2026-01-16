@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { format } from 'date-fns';
-import { User, Calendar, Clock, MapPin, LogOut, Edit, Check, X, Download } from 'lucide-react';
+import { User, Calendar, Clock, MapPin, LogOut, Edit, Check, X, Download, XCircle, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/context/AuthContext';
@@ -9,6 +9,17 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { generateBookingPDF } from '@/lib/generateBookingPDF';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 
 interface Booking {
   id: string;
@@ -19,7 +30,7 @@ interface Booking {
   end_time: string;
   total_price: number;
   payment_method: string;
-  status: string;
+  status: 'pending' | 'approved' | 'denied' | 'cancelled' | 'confirmed';
   created_at: string;
 }
 
@@ -62,9 +73,71 @@ const Account = () => {
       .order('date', { ascending: false });
 
     if (!error && data) {
-      setBookings(data);
+      setBookings(data as Booking[]);
     }
     setLoadingBookings(false);
+  };
+
+  const handleCancelBooking = async (bookingId: string) => {
+    const { error } = await supabase
+      .from('bookings')
+      .update({ status: 'cancelled' })
+      .eq('id', bookingId);
+
+    if (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to cancel booking',
+        variant: 'destructive'
+      });
+    } else {
+      toast({
+        title: 'Booking Cancelled',
+        description: 'Your booking has been cancelled.'
+      });
+      fetchBookings();
+    }
+  };
+
+  const getStatusConfig = (status: Booking['status']) => {
+    switch (status) {
+      case 'pending':
+        return { 
+          icon: Loader2, 
+          label: 'Pending Approval', 
+          className: 'bg-yellow-500/10 text-yellow-600 dark:text-yellow-400',
+          canCancel: true
+        };
+      case 'approved':
+      case 'confirmed':
+        return { 
+          icon: CheckCircle2, 
+          label: 'Approved', 
+          className: 'bg-primary/10 text-primary',
+          canCancel: true
+        };
+      case 'denied':
+        return { 
+          icon: XCircle, 
+          label: 'Denied', 
+          className: 'bg-destructive/10 text-destructive',
+          canCancel: false
+        };
+      case 'cancelled':
+        return { 
+          icon: XCircle, 
+          label: 'Cancelled', 
+          className: 'bg-muted text-muted-foreground',
+          canCancel: false
+        };
+      default:
+        return { 
+          icon: AlertCircle, 
+          label: status, 
+          className: 'bg-muted text-muted-foreground',
+          canCancel: false
+        };
+    }
   };
 
   const handleSaveName = async () => {
@@ -204,71 +277,124 @@ const Account = () => {
               </div>
             ) : (
               <div className="space-y-4">
-                {bookings.map((booking) => (
-                  <div
-                    key={booking.id}
-                    className="border border-border rounded-xl p-4 hover:bg-secondary/50 transition-colors"
-                  >
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-2">
-                          <h3 className="font-semibold">{booking.venue_name}</h3>
-                          <span className={cn(
-                            "text-xs px-2 py-0.5 rounded-full font-medium",
-                            booking.status === 'confirmed' 
-                              ? "bg-primary/10 text-primary"
-                              : "bg-muted text-muted-foreground"
-                          )}>
-                            {booking.status}
-                          </span>
+                {bookings.map((booking) => {
+                  const statusConfig = getStatusConfig(booking.status);
+                  const StatusIcon = statusConfig.icon;
+                  
+                  return (
+                    <div
+                      key={booking.id}
+                      className={cn(
+                        "border border-border rounded-xl p-4 transition-colors",
+                        booking.status === 'cancelled' || booking.status === 'denied'
+                          ? "opacity-60"
+                          : "hover:bg-secondary/50"
+                      )}
+                    >
+                      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 mb-2">
+                            <h3 className="font-semibold">{booking.venue_name}</h3>
+                            <span className={cn(
+                              "text-xs px-2 py-0.5 rounded-full font-medium flex items-center gap-1",
+                              statusConfig.className
+                            )}>
+                              <StatusIcon className={cn("w-3 h-3", booking.status === 'pending' && "animate-spin")} />
+                              {statusConfig.label}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
+                            <span className="flex items-center gap-1">
+                              <Calendar className="w-4 h-4" />
+                              {format(new Date(booking.date), 'MMM d, yyyy')}
+                            </span>
+                            <span className="flex items-center gap-1">
+                              <Clock className="w-4 h-4" />
+                              {booking.start_time} - {booking.end_time}
+                            </span>
+                            <span className="flex items-center gap-1">
+                              <MapPin className="w-4 h-4" />
+                              {booking.sport}
+                            </span>
+                          </div>
+                          {booking.status === 'pending' && (
+                            <p className="text-xs text-yellow-600 dark:text-yellow-400 mt-2">
+                              Waiting for admin approval. You'll be notified once confirmed.
+                            </p>
+                          )}
+                          {booking.status === 'denied' && (
+                            <p className="text-xs text-destructive mt-2">
+                              This booking was not approved. Please try a different time slot.
+                            </p>
+                          )}
                         </div>
-                        <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
-                          <span className="flex items-center gap-1">
-                            <Calendar className="w-4 h-4" />
-                            {format(new Date(booking.date), 'MMM d, yyyy')}
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <Clock className="w-4 h-4" />
-                            {booking.start_time} - {booking.end_time}
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <MapPin className="w-4 h-4" />
-                            {booking.sport}
-                          </span>
+                        <div className="flex items-center gap-3">
+                          <div className="text-right">
+                            <p className="font-bold text-lg text-primary">{booking.total_price} MAD</p>
+                            <p className="text-xs text-muted-foreground capitalize">
+                              {booking.payment_method === 'online' ? 'Paid Online' : 'Pay at Venue'}
+                            </p>
+                          </div>
+                          <div className="flex gap-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => generateBookingPDF({
+                                id: booking.id,
+                                venueName: booking.venue_name,
+                                sport: booking.sport,
+                                date: format(new Date(booking.date), 'EEEE, MMM d, yyyy'),
+                                startTime: booking.start_time,
+                                endTime: booking.end_time,
+                                totalPrice: booking.total_price,
+                                paymentMethod: booking.payment_method,
+                                status: booking.status,
+                                userName: profile?.display_name || undefined,
+                                userEmail: user?.email || undefined
+                              })}
+                              className="flex items-center gap-1.5"
+                            >
+                              <Download className="w-4 h-4" />
+                              <span className="hidden sm:inline">PDF</span>
+                            </Button>
+                            
+                            {statusConfig.canCancel && (
+                              <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                                  >
+                                    <XCircle className="w-4 h-4" />
+                                    <span className="hidden sm:inline ml-1.5">Cancel</span>
+                                  </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                    <AlertDialogTitle>Cancel Booking</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                      Are you sure you want to cancel your booking at {booking.venue_name} on {format(new Date(booking.date), 'MMM d, yyyy')}? This action cannot be undone.
+                                    </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                    <AlertDialogCancel>Keep Booking</AlertDialogCancel>
+                                    <AlertDialogAction
+                                      onClick={() => handleCancelBooking(booking.id)}
+                                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                    >
+                                      Yes, Cancel Booking
+                                    </AlertDialogAction>
+                                  </AlertDialogFooter>
+                                </AlertDialogContent>
+                              </AlertDialog>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                      <div className="flex items-center gap-4">
-                        <div className="text-right">
-                          <p className="font-bold text-lg text-primary">{booking.total_price} MAD</p>
-                          <p className="text-xs text-muted-foreground capitalize">
-                            {booking.payment_method === 'online' ? 'Paid Online' : 'Pay at Venue'}
-                          </p>
-                        </div>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => generateBookingPDF({
-                            id: booking.id,
-                            venueName: booking.venue_name,
-                            sport: booking.sport,
-                            date: format(new Date(booking.date), 'EEEE, MMM d, yyyy'),
-                            startTime: booking.start_time,
-                            endTime: booking.end_time,
-                            totalPrice: booking.total_price,
-                            paymentMethod: booking.payment_method,
-                            status: booking.status,
-                            userName: profile?.display_name || undefined,
-                            userEmail: user?.email || undefined
-                          })}
-                          className="flex items-center gap-1.5"
-                        >
-                          <Download className="w-4 h-4" />
-                          <span className="hidden sm:inline">PDF</span>
-                        </Button>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
